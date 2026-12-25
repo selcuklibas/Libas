@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#EDE5DA" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>LİBAS Yönetim Paneli V2.0</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="apple-touch-icon" href="./logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #EDE5DA;
+      --surface: #FFFFFF;
+      --surface-soft: #F6F1EA;
+      --ink: #1E1F1D;
+      --muted: #6C6962;
+      --line: rgba(30, 31, 29, 0.12);
+      --accent: #1E1F1D;
+      --danger: #B93829;
+      --amber-bg: #F6E6C8;
+      --amber-ink: #7A4B00;
+      --ok-bg: #DCE9DF;
+      --ok-ink: #1F5B33;
+      --radius-card: 20px;
+      --radius-pill: 999px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    button, input, select { font: inherit; color: inherit; }
+
+    /* KİLİT EKRANI */
+    #lockScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 56px 24px 36px;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #lockScreen.hidden { opacity: 0; pointer-events: none; transform: translateY(-10px); }
+    .lock-brand { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 16px; }
+    .lock-logo-img { width: 220px; max-width: 68vw; height: auto; object-fit: contain; display: block; }
+    .lock-wordmark { font-family: "Cinzel", Georgia, "Times New Roman", serif; font-size: 40px; font-weight: 600; letter-spacing: 0.24em; line-height: 1.05; text-transform: uppercase; }
+    .lock-auth { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 280px; }
+    .fp-ghost { background: transparent; border: none; padding: 8px; cursor: pointer; opacity: 0.36; transition: opacity 0.2s ease, transform 0.15s ease; }
+    .fp-ghost:active { opacity: 0.85; transform: scale(0.95); }
+    .fp-ghost svg { width: 76px; height: 76px; stroke: var(--ink); fill: none; }
+    .lock-title { font-size: 16px; font-weight: 600; }
+    .lock-sub { font-size: 13px; color: var(--muted); }
+    .lock-pin-box { display: none; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+    .lock-pin-box.active { display: flex; }
+    .lock-pin-row { display: flex; gap: 8px; width: 100%; }
+    .lock-pin-input { flex: 1; min-width: 0; height: 46px; border-radius: var(--radius-pill); border: 1px solid var(--line); background: rgba(255, 255, 255, 0.82); text-align: center; font-size: 18px; letter-spacing: 0.35em; }
+    .lock-footer { font-size: 11px; letter-spacing: 0.2em; color: var(--muted); opacity: 0.75; text-transform: uppercase; }
+
+    .btn { border: none; border-radius: var(--radius-pill); padding: 12px 18px; font-weight: 600; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-primary { background: var(--accent); color: #FFFFFF; }
+    .btn-secondary { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+    .btn-danger { background: #FDF2F1; color: var(--danger); border: 1px solid rgba(185, 56, 41, 0.25); }
+    .btn-sm { padding: 7px 11px; font-size: 12px; }
+
+    #appShell { display: none; max-width: 520px; margin: 0 auto; min-height: 100vh; padding-bottom: 168px; }
+    #appShell.open { display: block; }
+
+    .topbar { position: sticky; top: 0; z-index: 40; background: rgba(237, 229, 218, 0.92); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+    .brand-left { display: flex; align-items: center; gap: 10px; }
+    .brand-badge { width: 34px; height: 34px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; }
+    .brand-badge img { width: 28px; height: 28px; object-fit: contain; }
+    .brand-name { font-family: "Cinzel", Georgia, "Times New Roman", serif; font-size: 20px; font-weight: 600; letter-spacing: 0.16em; }
+    .top-actions { display: flex; gap: 8px; }
+    .icon-btn { position: relative; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; cursor: pointer; }
+    .badge-dot { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; padding: 0 4px; }
+
+    .screen-head { text-align: center; padding: 18px 18px 10px; }
+    .screen-title { margin: 0; font-family: "Cinzel", Georgia, "Times New Roman", serif; font-size: 24px; letter-spacing: 0.12em; }
+    .screen-sub { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+
+    .view { display: none; padding: 0 16px 16px; }
+    .view.active { display: block; }
+
+    .card { background: var(--surface); border-radius: var(--radius-card); padding: 16px; margin-bottom: 12px; border: 1px solid var(--line); }
+    .card-title { margin: 0 0 10px; font-size: 15px; font-weight: 700; }
+
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; min-width: 0; }
+    .field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .field input, .field select { width: 100%; min-width: 0; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-soft); padding: 0 12px; font-size: 14px; }
+
+    .sub-panel { display: none; }
+    .sub-panel.active { display: block; }
+
+    .filter-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; scrollbar-width: none; }
+    .filter-scroll::-webkit-scrollbar { display: none; }
+    .filter-chip { flex-shrink: 0; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: var(--radius-pill); padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .filter-chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    .asset-kpi { background: var(--surface-soft); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .asset-kpi strong { font-size: 18px; font-weight: 800; }
+
+    .chart-box { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+    .chart-row { display: flex; flex-direction: column; gap: 4px; }
+    .chart-meta { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; }
+    .chart-track { width: 100%; height: 14px; border-radius: 999px; background: rgba(30, 31, 29, 0.08); overflow: hidden; }
+    .chart-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: var(--radius-pill); background: var(--surface-soft); border: 1px solid var(--line); font-size: 12px; font-weight: 600; }
+    .chip button { border: none; background: transparent; padding: 0; cursor: pointer; font-weight: 700; color: var(--muted); }
+
+    .seg-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: rgba(30, 31, 29, 0.07); padding: 4px; border-radius: var(--radius-pill); margin-bottom: 12px; }
+    .seg-btn { border: none; background: transparent; padding: 9px 6px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .seg-btn.active { background: var(--ink); color: #fff; }
+
+    .kpi-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    .row-line { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 14px; gap: 10px; }
+    .row-line:last-child { border-bottom: none; }
+    .row-total { font-weight: 800; font-size: 16px; padding-top: 10px; }
+
+    .pill-tag { display: inline-block; padding: 3px 9px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; background: var(--surface-soft); }
+    .pill-amber { background: var(--amber-bg); color: var(--amber-ink); }
+    .pill-ok { background: var(--ok-bg); color: var(--ok-ink); }
+
+    .stock-item { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
+    .stock-item:last-child { border-bottom: none; }
+    .stock-thumb { width: 60px; height: 60px; border-radius: 14px; object-fit: cover; background: var(--surface-soft); flex-shrink: 0; }
+    .stock-meta { flex: 1; min-width: 0; }
+    .stock-name { font-weight: 700; font-size: 14px; }
+    .stock-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; letter-spacing: 0.06em; color: var(--muted); margin-top: 2px; }
+    .stock-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .stock-actions { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+
+    .bag-card-row { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-bottom: 1px dashed var(--line); }
+    .bag-card-row:last-child { border-bottom: none; }
+    .bag-inputs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: 6px; align-items: center; }
+    .bag-inputs input { width: 100%; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-soft); padding: 0 8px; font-size: 13px; }
+
+    .progress-track { height: 10px; border-radius: 999px; background: rgba(30, 31, 29, 0.1); overflow: hidden; margin: 8px 0; }
+    .progress-fill { height: 100%; background: var(--ink); border-radius: 999px; }
+
+    /* ÜST YÜZER ALT ADA */
+    .sub-island-wrap { position: fixed; left: 0; right: 0; bottom: 88px; z-index: 55; display: none; justify-content: center; padding: 0 16px; pointer-events: none; }
+    body.has-sub-island .sub-island-wrap { display: flex; }
+    .sub-island { pointer-events: auto; display: grid; gap: 6px; width: 100%; padding: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.85); box-shadow: 0 14px 30px rgba(30, 31, 29, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.95); }
+    .sub-island.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 280px; }
+    .sub-island.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 410px; }
+    .sub-dock { display: none; }
+    .sub-dock.active { display: contents; }
+    .sub-island-btn { border: none; background: transparent; color: var(--ink); border-radius: 999px; padding: 7px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; font-weight: 700; cursor: pointer; transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease; }
+    .sub-island-btn.active { background: var(--ink); color: #FFFFFF; box-shadow: 0 6px 14px rgba(30, 31, 29, 0.28); }
+
+    /* 3D İKONLU BUZLU CAM ANA ADA */
+    .bottom-nav-wrap { position: fixed; left: 0; right: 0; bottom: 14px; z-index: 50; display: flex; justify-content: center; padding: 0 14px; pointer-events: none; }
+    .bottom-nav { pointer-events: auto; width: 100%; max-width: 480px; background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); color: var(--ink); border: 1px solid rgba(255, 255, 255, 0.85); border-radius: 999px; padding: 6px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; box-shadow: 0 14px 32px rgba(30, 31, 29, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.95); transition: background 0.25s ease; }
+    body.has-sub-island .bottom-nav { background: rgba(255, 255, 255, 0.44); }
+    .nav-btn { border: none; background: transparent; color: var(--muted); border-radius: 999px; padding: 7px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; cursor: pointer; transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease; }
+    .nav-btn.active { background: rgba(30, 31, 29, 0.12); color: var(--ink); font-weight: 700; box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.8); }
+    .nav-ico, .sub-ico { font-size: 20px; line-height: 1.1; display: inline-block; filter: drop-shadow(0 3px 3px rgba(30, 31, 29, 0.26)) drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.75)); transition: transform 0.2s ease, filter 0.2s ease; }
+    .nav-btn.active .nav-ico, .sub-island-btn.active .sub-ico { transform: translateY(-2px) scale(1.12); filter: drop-shadow(0 6px 8px rgba(30, 31, 29, 0.36)); }
+
+    /* TEK SEÇİLEN ADA ODAK MODU */
+    body.island-focused .bottom-nav-wrap { display: none; }
+    body.island-focused .sub-island-btn:not(.active) { display: none; }
+    body.island-focused .sub-island { display: flex; width: auto; max-width: none; padding: 6px 14px; background: rgba(30, 31, 29, 0.90); border-color: rgba(255, 255, 255, 0.28); }
+    body.island-focused .sub-island-btn.active { background: transparent; color: #FFFFFF; box-shadow: none; flex-direction: row; gap: 8px; padding: 4px 8px; font-size: 12px; }
+    body.island-focused .sub-island-wrap::after { content: "← Kaydır"; position: fixed; left: 16px; bottom: 34px; font-size: 11px; font-weight: 700; color: var(--muted); background: rgba(255, 255, 255, 0.78); backdrop-filter: blur(8px); padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); pointer-events: none; }
+
+    .sheet-backdrop { position: fixed; inset: 0; z-index: 120; background: rgba(0, 0, 0, 0.42); display: none; align-items: flex-end; justify-content: center; }
+    .sheet-backdrop.open { display: flex; }
+    .sheet { width: 100%; max-width: 520px; max-height: 82vh; overflow-y: auto; background: var(--bg); border-radius: 24px 24px 0 0; padding: 18px; }
+    .toast { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 950; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 13px; display: none; }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <!-- KİLİT EKRANI -->
+  <section id="lockScreen" aria-label="Kilit Ekranı">
+    <div class="lock-brand">
+      <img class="lock-logo-img" src="./logo.png" alt="LİBAS" />
+      <div class="lock-wordmark">LİBAS</div>
+    </div>
+
+    <div class="lock-auth">
+      <div id="bioAuthBox" style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+        <button id="fpBtn" class="fp-ghost" type="button" aria-label="Parmak İzi ile Giriş">
+          <svg viewBox="0 0 24 24" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04.054-.09A13.916 13.916 0 0 0 8 11a4 4 0 1 1 8 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0 0 15.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 0 0 8 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/>
+          </svg>
+        </button>
+        <div class="lock-title">Giriş için Dokunun</div>
+        <div class="lock-sub">Biyometrik Doğrulama</div>
+      </div>
+
+      <div id="pinAuthBox" class="lock-pin-box">
+        <div class="lock-title">PIN ile Giriş</div>
+        <div class="lock-pin-row">
+          <input id="lockPinInput" class="lock-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" />
+          <button id="lockPinBtn" class="btn btn-primary btn-sm" type="button">Aç</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lock-footer">LİBAS YÖNETİM PANELİ • V2.0</div>
+  </section>
+
+  <!-- ANA UYGULAMA -->
+  <div id="appShell">
+    <header class="topbar">
+      <div class="brand-left">
+        <div class="brand-badge"><img src="./logo.png" alt="" /></div>
+        <span class="brand-name">LİBAS</span>
+      </div>
+      <div class="top-actions">
+        <button id="searchOpenBtn" class="icon-btn" type="button" title="Ara">🔍</button>
+        <button id="notifOpenBtn" class="icon-btn" type="button" title="Bildirimler">
+          🔔
+          <span id="notifBadge" class="badge-dot">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- SATIŞ -->
+    <section id="view-sales" class="view active">
+      <div class="screen-head"><h1 class="screen-title">SATIŞ</h1><p class="screen-sub">Müşteri Sepeti, Poşet &amp; Ödeme</p></div>
+
+      <div id="sales-panel-new" class="sub-panel active">
+        <div class="card">
+          <h2 class="card-title">Yeni Satış</h2>
+          <div class="field"><label>Ürün Seç</label><select id="saleProductSelect"></select></div>
+
+          <div class="stock-item" style="background:var(--surface-soft);border-radius:16px;padding:12px;margin-bottom:12px;">
+            <img id="salePreviewImg" class="stock-thumb" src="./logo.png" alt="Seçili ürün" />
+            <div class="stock-meta">
+              <div id="salePreviewName" class="stock-name">Ürün seçin</div>
+              <div id="salePreviewMeta" class="stock-sub">Stok: - • Etiket: -</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field"><label>Müşteri Adı Soyadı</label><input id="saleCustomerName" type="text" placeholder="Örn: Ahmet Yılmaz" /></div>
+            <div class="field"><label>Telefon Numarası</label><input id="saleCustomerPhone" type="tel" inputmode="tel" placeholder="05XX XXX XX XX" /></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field"><label>Adet</label><input id="saleQty" type="number" min="1" value="1" /></div>
+            <div class="field"><label>&nbsp;</label><button id="addToCartBtn" class="btn btn-secondary" style="width:100%;height:42px;padding:0 12px;" type="button">+ Listeye Ekle</button></div>
+          </div>
+
+          <div class="grid-3" style="grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr) auto;align-items:end;margin-bottom:10px;">
+            <div class="field" style="margin-bottom:0;">
+              <label>Poşet Ekle</label>
+              <select id="saleBagType">
+                <option value="small">Küçük</option>
+                <option value="medium">Orta</option>
+                <option value="large">Büyük</option>
+                <option value="xlarge">En Büyük</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>Adet</label>
+              <input id="saleBagQty" type="number" min="1" value="1" />
+            </div>
+            <button id="addBagToCartBtn" class="btn btn-secondary" style="height:42px;padding:0 12px;" type="button">+ Poşet</button>
+          </div>
+
+          <div class="card" style="background:var(--surface-soft);margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="font-size:13px;">Müşteri Listesi</strong>
+              <span id="saleCartSummary" class="pill-tag">0 parça • 0 ₺</span>
+            </div>
+            <div id="saleCartList"><p class="screen-sub">Müşteri listesi boş.</p></div>
+            <div id="saleBagCartWrap" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:none;">
+              <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">Verilen Poşetler (Müşteri fiyatına eklenmez)</div>
+              <div id="saleBagCartList"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Ödeme Yöntemi</label>
+            <select id="saleMethod">
+              <option value="Nakit">Nakit</option>
+              <option value="Kart">Kredi</option>
+              <option value="Taksit3">3 Taksit</option>
+              <option value="Taksit6">6 Taksit</option>
+              <option value="Veresiye">Veresiye</option>
+            </select>
+          </div>
+
+          <div class="card" style="background:var(--surface-soft);margin-bottom:12px;">
+            <div class="row-line"><span>Nakit</span><strong id="priceCash">0 ₺</strong></div>
+            <div class="row-line"><span>Kredi</span><strong id="priceCard">0 ₺</strong></div>
+            <div class="row-line"><span>3 Taksit</span><strong id="priceT3">0 ₺</strong></div>
+            <div class="row-line"><span>6 Taksit</span><strong id="priceT6">0 ₺</strong></div>
+            <div class="row-line"><span>Poşet Maliyeti (İç Gider)</span><strong id="saleBagCostInfo">0 ₺</strong></div>
+            <div class="field" style="margin-top:10px;margin-bottom:0;">
+              <label>Son Fiyat (₺)</label>
+              <input id="saleFinalPriceInput" type="number" min="0" value="0" style="background:#fff;font-weight:800;font-size:16px;" />
+            </div>
+          </div>
+
+          <div class="field"><label>Müşteri / Vade Notu</label><input id="saleNote" type="text" placeholder="Örn: 15 gün vade veya teslim notu" /></div>
+          <button id="saleSubmitBtn" class="btn btn-primary" style="width:100%;" type="button">Satışı Tamamla</button>
+        </div>
+      </div>
+
+      <div id="sales-panel-recent" class="sub-panel">
+        <div class="card"><h2 class="card-title">Son Satışlar</h2><div id="salesList"></div></div>
+      </div>
+    </section>
+
+    <!-- STOKLAR -->
+    <section id="view-stock" class="view">
+      <div class="screen-head"><h1 class="screen-title">STOKLAR</h1><p class="screen-sub">Yeni Stok, Kategori Listesi, Poşet &amp; Varlık</p></div>
+
+      <div id="stock-panel-new" class="sub-panel active">
+        <div class="card">
+          <h2 class="card-title">Yeni Stok Ekle</h2>
+          <div class="field"><label>Ürün Adı</label><input id="stockName" type="text" placeholder="Örn: Gece Serisi" /></div>
+          <div class="field">
+            <label>Stok Kodu (Otomatik — İstersen Değiştir)</label>
+            <input id="stockCodeInput" type="text" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:0.06em;" />
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Kategori</label><select id="stockCat"></select></div>
+            <div class="field">
+              <label>Alt Kategori (Kendi adını yaz)</label>
+              <input id="stockSubCat" list="stockSubCatList" type="text" placeholder="Yaz veya seç" />
+              <datalist id="stockSubCatList"></datalist>
+            </div>
+          </div>
+          <div class="grid-2" id="apparelSpecsRow">
+            <div class="field"><label>Kumaş</label><select id="stockFabric"></select></div>
+            <div class="field"><label>Kalıp</label><select id="stockFit"></select></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Adet</label><input id="stockQty" type="number" min="1" value="5" /></div>
+            <div class="field"><label>Birim Maliyeti (₺)</label><input id="stockCost" type="number" min="0" value="10" /></div>
+          </div>
+          <div class="field">
+            <label>Etiket Fiyatı (₺)</label>
+            <input id="stockPrice" type="number" min="0" value="54" />
+          </div>
+          <div id="stockFormulaBreakdown" class="screen-sub" style="margin-bottom:10px;"></div>
+          <div class="field"><label>Ürün Görseli (Zorunlu)</label><input id="stockPhoto" type="file" accept="image/*" /></div>
+          <button id="stockAddBtn" class="btn btn-primary" style="width:100%;" type="button">+ Stoğa Ekle</button>
+        </div>
+      </div>
+
+      <div id="stock-panel-list" class="sub-panel">
+        <div id="stockCatFilterBar" class="filter-scroll"></div>
+        <div id="stockGroupedList"></div>
+      </div>
+
+      <div id="stock-panel-bags" class="sub-panel">
+        <div class="card">
+          <h2 class="card-title">Poşet Stoku, Maliyet &amp; Defo</h2>
+          <div class="screen-sub" style="margin-bottom:8px;">Kalan adet, birim maliyet (₺), yırtılan/çöp olan poşetler için Defo düşümü.</div>
+          <div id="bagStockList"></div>
+          <div id="bagTotalSummary" class="screen-sub" style="margin-top:10px;font-weight:700;"></div>
+        </div>
+      </div>
+
+      <div id="stock-panel-assets" class="sub-panel">
+        <div class="card">
+          <h2 class="card-title">Mevcut Stok Toplam Varlığı</h2>
+          <div class="asset-kpi">
+            <div><div class="screen-sub" style="margin:0;">Nakit Karşılığı (Birim Maliyet)</div></div>
+            <strong id="assetCostTotal">0 ₺</strong>
+          </div>
+          <div class="asset-kpi">
+            <div><div class="screen-sub" style="margin:0;">KDV Eklenmiş Karşılığı (+%10)</div></div>
+            <strong id="assetVatTotal">0 ₺</strong>
+          </div>
+          <div class="asset-kpi">
+            <div><div class="screen-sub" style="margin:0;">Etiket Fiyatı Karşılığı</div></div>
+            <strong id="assetTagTotal">0 ₺</strong>
+          </div>
+          <div class="row-line"><span>Toplam Ürün Adedi</span><strong id="assetTotalQty">0 adet</strong></div>
+          <div class="row-line"><span>Poşet Stok Değeri</span><strong id="assetBagValue">0 ₺</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GİDERLER -->
+    <section id="view-expenses" class="view">
+      <div class="screen-head"><h1 class="screen-title">GİDERLER</h1><p class="screen-sub">Dükkan, Ev &amp; Dönemlik Gider Takibi</p></div>
+      <div class="card">
+        <h2 class="card-title">Yeni Gider Ekle</h2>
+        <div class="grid-2">
+          <div class="field"><label>Grup</label><select id="expGroup"><option value="Dükkan">Dükkan</option><option value="Ev">Ev</option></select></div>
+          <div class="field"><label>Tür</label><select id="expType"><option value="Sabit">Aylık Sabit</option><option value="Günlük">Günlük</option><option value="Vadeli">Vadeli</option></select></div>
+        </div>
+        <div class="field"><label>Açıklama</label><input id="expDesc" type="text" placeholder="Örn: Kumaş Tedarik Ödemesi" /></div>
+        <div class="grid-2">
+          <div class="field"><label>Tutar (₺)</label><input id="expAmount" type="number" min="1" value="4500" /></div>
+          <div class="field"><label>Vade Tarihi</label><input id="expDue" type="date" /></div>
+        </div>
+        <button id="expAddBtn" class="btn btn-primary" style="width:100%;" type="button">+ Gideri Kaydet</button>
+      </div>
+
+      <div class="seg-bar" id="expPeriodBar">
+        <button class="seg-btn" data-expperiod="daily" type="button">Günlük</button>
+        <button class="seg-btn" data-expperiod="weekly" type="button">Haftalık</button>
+        <button class="seg-btn active" data-expperiod="monthly" type="button">Aylık</button>
+        <button class="seg-btn" data-expperiod="yearly" type="button">Yıllık</button>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <h2 id="expListTitle" class="card-title" style="margin:0;">Dükkan Giderleri</h2>
+          <span id="expPeriodSum" class="pill-tag">0 ₺</span>
+        </div>
+        <div id="expList"></div>
+      </div>
+    </section>
+
+    <!-- RAPORLAR -->
+    <section id="view-reports" class="view">
+      <div class="screen-head"><h1 class="screen-title">RAPORLAR</h1><p class="screen-sub">Gelir Dengesi, Grafik &amp; Maliyet Özeti</p></div>
+      <div class="seg-bar" id="periodBar">
+        <button class="seg-btn" data-period="daily" type="button">Günlük</button>
+        <button class="seg-btn" data-period="weekly" type="button">Haftalık</button>
+        <button class="seg-btn active" data-period="monthly" type="button">Aylık</button>
+        <button class="seg-btn" data-period="yearly" type="button">Yıllık</button>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="screen-sub">Toplam Gelir</div><div id="repSales" class="kpi-val">0 ₺</div></div>
+        <div class="card"><div class="screen-sub">Toplam Maliyet</div><div id="repTotalCost" class="kpi-val">0 ₺</div></div>
+      </div>
+      <div class="card">
+        <h2 class="card-title">Gelir / Gider Dengesi Grafiği</h2>
+        <div id="reportChart" class="chart-box"></div>
+      </div>
+      <div class="card">
+        <h2 class="card-title">Kâr &amp; Maliyet Dökümü</h2>
+        <div class="row-line"><span>Ürün Maliyeti</span><strong id="repCogs">0 ₺</strong></div>
+        <div class="row-line"><span>Poşet Maliyeti</span><strong id="repBagCost">0 ₺</strong></div>
+        <div class="row-line"><span>Dükkan Giderleri</span><strong id="repShopExp">0 ₺</strong></div>
+        <div class="row-line"><span>Ev Giderleri</span><strong id="repHomeExp">0 ₺</strong></div>
+        <div class="row-line"><span>Defo / Fire Maliyeti</span><strong id="repWaste">0 ₺</strong></div>
+        <div class="row-line"><span>Brüt Kâr</span><strong id="repGross">0 ₺</strong></div>
+        <div class="row-line row-total"><span>Net Kâr (Cebime Kalan)</span><span id="repNet">0 ₺</span></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>Yıllık +%10 Hedef Barajı</strong>
+          <span id="targetPct" class="pill-tag pill-ok">%0</span>
+        </div>
+        <div class="progress-track"><div id="targetBar" class="progress-fill" style="width:0%"></div></div>
+        <div id="targetNote" class="screen-sub"></div>
+      </div>
+      <button id="exportJsonBtn" class="btn btn-primary" style="width:100%;" type="button">JSON / Yedek İndir</button>
+    </section>
+
+    <!-- AYARLAR -->
+    <section id="view-settings" class="view">
+      <div class="screen-head"><h1 class="screen-title">AYARLAR</h1><p class="screen-sub">Giriş, Kategori Ağacı &amp; Yedek</p></div>
+
+      <div class="card">
+        <h2 class="card-title">Giriş Yöntemi</h2>
+        <div class="field">
+          <label>Giriş Seçeneği</label>
+          <select id="authModeSelect">
+            <option value="biometric">Parmak İzi (Biyometrik)</option>
+            <option value="pin">4 Haneli PIN</option>
+          </select>
+        </div>
+        <div class="grid-2" style="grid-template-columns: minmax(0, 1fr) auto;">
+          <div class="field" style="margin-bottom:0;"><input id="newPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="Yeni PIN (4 hane)" /></div>
+          <button id="savePinBtn" class="btn btn-secondary btn-sm" type="button">PIN Kaydet</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Ana Kategoriler</h2>
+        <div class="grid-2" style="grid-template-columns: minmax(0, 1fr) auto;">
+          <div class="field" style="margin-bottom:0;"><input id="newCatInput" type="text" placeholder="Yeni kategori adı" /></div>
+          <button id="addCatBtn" class="btn btn-primary btn-sm" type="button">+ Ekle</button>
+        </div>
+        <div id="catChips" class="chip-wrap"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Kategoriye Bağlı Alt Kategoriler</h2>
+        <div class="field"><label>Ana Kategori Seç</label><select id="subCatParentSelect"></select></div>
+        <div class="grid-2" style="grid-template-columns: minmax(0, 1fr) auto;">
+          <div class="field" style="margin-bottom:0;"><input id="newSubCatInput" type="text" placeholder="Alt kategori adı yaz" /></div>
+          <button id="addSubCatBtn" class="btn btn-primary btn-sm" type="button">+ Ekle</button>
+        </div>
+        <div id="subCatChips" class="chip-wrap"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Kumaş &amp; Kalıp Listeleri</h2>
+        <div class="grid-2">
+          <div class="field"><label>Tür</label><select id="specType"><option value="fabrics">Kumaş</option><option value="fits">Kalıp</option></select></div>
+          <div class="field"><label>Yeni İsim</label><input id="specName" type="text" placeholder="Örn: Kadife" /></div>
+        </div>
+        <button id="addSpecBtn" class="btn btn-secondary btn-sm" type="button">+ Ekle</button>
+        <div id="specLists" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">360 Gün Enflasyon Kuralı</h2>
+        <div class="field"><label>Yıllık Enflasyon Oranı (%)</label><input id="inflationRateInput" type="number" min="0" max="500" value="40" /></div>
+        <button id="saveInflationBtn" class="btn btn-secondary btn-sm" type="button">Oranı Kaydet</button>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Vade Erken Uyarı (Gün Önce)</h2>
+        <div class="field"><label>Hatırlatma Eşiği</label><input id="alertDaysInput" type="number" min="1" max="30" value="3" /></div>
+        <button id="saveAlertBtn" class="btn btn-secondary btn-sm" type="button">Uyarı Gününü Kaydet</button>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Yedekleme &amp; Geri Yükleme</h2>
+        <div class="grid-2">
+          <button id="backupBtn" class="btn btn-primary btn-sm" type="button">Yedek İndir</button>
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer;">Geri Yükle<input id="restoreInput" type="file" accept="application/json" style="display:none;" /></label>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ÜST YÜZER ALT ADA -->
+  <div class="sub-island-wrap" aria-label="Bölüm Menüsü">
+    <div id="subIslandBox" class="sub-island cols-4">
+      <div id="dock-sales" class="sub-dock">
+        <button class="sub-island-btn active" data-sub="sales:new" type="button"><span class="sub-ico">🛍️</span><span>Yeni Satış</span></button>
+        <button class="sub-island-btn" data-sub="sales:recent" type="button"><span class="sub-ico">🧾</span><span>Son Satışlar</span></button>
+      </div>
+      <div id="dock-stock" class="sub-dock">
+        <button class="sub-island-btn active" data-sub="stock:new" type="button"><span class="sub-ico">📦</span><span>Yeni Stok</span></button>
+        <button class="sub-island-btn" data-sub="stock:list" type="button"><span class="sub-ico">📋</span><span>Liste</span></button>
+        <button class="sub-island-btn" data-sub="stock:bags" type="button"><span class="sub-ico">🛍️</span><span>Poşet</span></button>
+        <button class="sub-island-btn" data-sub="stock:assets" type="button"><span class="sub-ico">💎</span><span>Varlık</span></button>
+      </div>
+      <div id="dock-expenses" class="sub-dock">
+        <button class="sub-island-btn active" data-sub="expenses:Dükkan" type="button"><span class="sub-ico">🏪</span><span>Dükkan</span></button>
+        <button class="sub-island-btn" data-sub="expenses:Ev" type="button"><span class="sub-ico">🏠</span><span>Ev</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D BUZLU CAM ANA ADA -->
+  <nav class="bottom-nav-wrap" aria-label="Alt Menü">
+    <div class="bottom-nav">
+      <button class="nav-btn active" data-view="sales" type="button"><span class="nav-ico">🛍️</span><span>Satış</span></button>
+      <button class="nav-btn" data-view="stock" type="button"><span class="nav-ico">📦</span><span>Stoklar</span></button>
+      <button class="nav-btn" data-view="expenses" type="button"><span class="nav-ico">🧾</span><span>Giderler</span></button>
+      <button class="nav-btn" data-view="reports" type="button"><span class="nav-ico">📈</span><span>Raporlar</span></button>
+      <button class="nav-btn" data-view="settings" type="button"><span class="nav-ico">⚙️</span><span>Ayarlar</span></button>
+    </div>
+  </nav>
+
+  <div id="sheetBackdrop" class="sheet-backdrop"><div class="sheet" id="sheetContent"></div></div>
+
+  <script>
+    const STORAGE_KEY = 'LIBAS_V3_STATE';
+    const DAY_MS = 86400000;
+
+    const defaultBags = () => ({
+      small:  { name: 'Küçük Poşet',    qty: 100, used: 0, waste: 0, cost: 2.5 },
+      medium: { name: 'Orta Poşet',     qty: 100, used: 0, waste: 0, cost: 4 },
+      large:  { name: 'Büyük Poşet',    qty: 100, used: 0, waste: 0, cost: 6 },
+      xlarge: { name: 'En Büyük Poşet', qty: 50,  used: 0, waste: 0, cost: 9 }
+    });
+
+    const defaultState = () => ({
+      authMode: 'biometric',
+      pin: '1234',
+      inflationRate: 40,
+      alertDays: 3,
+      monthlyTarget: 150000,
+      bags: defaultBags(),
+      taxonomy: {
+        categories: ['Parfüm', 'Pantolon', 'Gömlek', 'Ceket'],
+        subCategories: { 'Parfüm': [], 'Pantolon': [], 'Gömlek': [], 'Ceket': [] },
+        fabrics: ['Gabardin', 'Kadife', 'Yün'],
+        fits: ['Baggy', 'Rahat Kesim', 'Kutu Kesim']
+      },
+      stock: [{
+        id: 'STK-1', code: 'LBS-CKT-101', name: 'Yün Kutu Ceket', category: 'Ceket', subCategory: '', fabric: 'Yün', fit: 'Kutu Kesim',
+        qty: 3, cost: 1800, price: 4440, createdAt: Date.now() - 385 * DAY_MS, photo: ''
+      }],
+      sales: [],
+      expenses: [{
+        id: 'EXP-1', group: 'Dükkan', type: 'Vadeli', desc: 'Kumaş Tedarik Ödemesi',
+        amount: 4500, dueDate: new Date(Date.now() + 2 * DAY_MS).toISOString().slice(0, 10), paid: false, createdAt: Date.now()
+      }],
+      waste: []
+    });
+
+    let state = loadState();
+    let saleCart = [];
+    let bagCart = [];
+    const viewHistory = ['sales'];
+    let activeView = 'sales';
+    let islandFocused = false;
+    let stockCatFilter = 'ALL';
+    let expenseGroupFilter = 'Dükkan';
+    let reportPeriod = 'monthly';
+    let expensePeriod = 'monthly';
+
+    function normalizeState() {
+      const def = defaultState();
+      state.authMode = state.authMode === 'pin' ? 'pin' : 'biometric';
+      state.pin = /^\d{4}$/.test(String(state.pin || '')) ? String(state.pin) : '1234';
+      state.bags = state.bags || defaultBags();
+      ['small', 'medium', 'large', 'xlarge'].forEach(k => {
+        if (!state.bags[k]) state.bags[k] = def.bags[k];
+        state.bags[k].qty = Number(state.bags[k].qty || 0);
+        state.bags[k].used = Number(state.bags[k].used || 0);
+        state.bags[k].waste = Number(state.bags[k].waste || 0);
+        state.bags[k].cost = Number(state.bags[k].cost || 0);
+      });
+      state.taxonomy = state.taxonomy || {};
+      state.taxonomy.categories = Array.isArray(state.taxonomy.categories) && state.taxonomy.categories.length
+        ? state.taxonomy.categories : def.taxonomy.categories;
+      state.taxonomy.subCategories = state.taxonomy.subCategories || {};
+      state.taxonomy.categories.forEach(c => {
+        if (!Array.isArray(state.taxonomy.subCategories[c])) state.taxonomy.subCategories[c] = [];
+      });
+      state.taxonomy.fabrics = Array.isArray(state.taxonomy.fabrics) ? state.taxonomy.fabrics : def.taxonomy.fabrics;
+      state.taxonomy.fits = Array.isArray(state.taxonomy.fits) ? state.taxonomy.fits : def.taxonomy.fits;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+      } catch { return defaultState(); }
+    }
+    normalizeState();
+
+    function saveState() { normalizeState(); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.add('show');
+      clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+    function fmt(n) { return Number(n || 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' ₺'; }
+
+    /* KISA STOK KODU */
+    function generateStockCode(category = '') {
+      const clean = String(category || '').toUpperCase().replaceAll('İ', 'I').replace(/[^A-Z0-9]/g, '');
+      const prefix = (clean.slice(0, 3) || 'STK').padEnd(3, 'X');
+      return `LBS-${prefix}-${Math.floor(100 + Math.random() * 900)}`;
+    }
+    function getStockCode(item) {
+      if (item && item.code) return item.code;
+      const code = generateStockCode(item?.category);
+      if (item) item.code = code;
+      return code;
+    }
+    function refreshNewStockCode() {
+      const codeEl = document.getElementById('stockCodeInput');
+      if (codeEl && codeEl.dataset.manual !== '1') codeEl.value = generateStockCode(document.getElementById('stockCat').value || 'Parfüm');
+    }
+    document.getElementById('stockCodeInput').addEventListener('input', e => {
+      e.target.dataset.manual = e.target.value.trim() === '' ? '' : '1';
+    });
+
+    /* ETİKET FORMÜLÜ */
+    function calcTagPrice(unitCost) {
+      const unit = Math.max(0, Number(unitCost || 0));
+      const kdv = unit * 0.10, bank = unit * 0.02, sarf = unit * 0.08;
+      const bargain = unit < 100 ? 15 : (unit <= 300 ? 30 : 60);
+      return { unit, kdv, bank, sarf, bargain, total: Math.round((unit + kdv + bank + sarf + bargain) * 2) };
+    }
+    const stockCostEl = document.getElementById('stockCost');
+    const stockPriceEl = document.getElementById('stockPrice');
+    function syncSuggestedSalePrice(force = false) {
+      const b = calcTagPrice(stockCostEl.value);
+      document.getElementById('stockFormulaBreakdown').textContent =
+        `Hesap: (${fmt(b.unit)} + %10 ${fmt(b.kdv)} + %2 ${fmt(b.bank)} + %8 ${fmt(b.sarf)} + Pazarlık ${fmt(b.bargain)}) × 2 = ${fmt(b.total)}`;
+      if (!force && stockPriceEl.dataset.manual === '1') return;
+      stockPriceEl.value = b.total;
+    }
+    stockCostEl.addEventListener('input', () => syncSuggestedSalePrice(false));
+    stockPriceEl.addEventListener('input', () => { stockPriceEl.dataset.manual = stockPriceEl.value.trim() === '' ? '' : '1'; });
+
+    /* ÜST ALT ADA & ODAK MODU */
+    function setIslandFocus(focused) {
+      islandFocused = Boolean(focused);
+      document.body.classList.toggle('island-focused', islandFocused);
+    }
+
+    function syncSubIsland() {
+      const hasSub = ['sales', 'stock', 'expenses'].includes(activeView);
+      document.body.classList.toggle('has-sub-island', hasSub);
+      const box = document.getElementById('subIslandBox');
+      box.classList.remove('cols-2', 'cols-4');
+      box.classList.add(activeView === 'stock' ? 'cols-4' : 'cols-2');
+      ['sales', 'stock', 'expenses'].forEach(v => {
+        document.getElementById('dock-' + v).classList.toggle('active', activeView === v);
+      });
+    }
+
+    document.querySelectorAll('.sub-island-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (islandFocused && btn.classList.contains('active')) {
+          setIslandFocus(false);
+          return;
+        }
+        const [view, key] = btn.dataset.sub.split(':');
+        if (view === 'sales') {
+          document.querySelectorAll('#dock-sales .sub-island-btn').forEach(b => b.classList.toggle('active', b === btn));
+          document.getElementById('sales-panel-new').classList.toggle('active', key === 'new');
+          document.getElementById('sales-panel-recent').classList.toggle('active', key === 'recent');
+        } else if (view === 'stock') {
+          document.querySelectorAll('#dock-stock .sub-island-btn').forEach(b => b.classList.toggle('active', b === btn));
+          ['new', 'list', 'bags', 'assets'].forEach(p => {
+            document.getElementById('stock-panel-' + p).classList.toggle('active', p === key);
+          });
+          if (key === 'list') renderGroupedStock();
+          if (key === 'assets') renderAssets();
+        } else if (view === 'expenses') {
+          expenseGroupFilter = key;
+          document.getElementById('expGroup').value = key;
+          document.querySelectorAll('#dock-expenses .sub-island-btn').forEach(b => b.classList.toggle('active', b === btn));
+          renderExpenses();
+        }
+        setIslandFocus(true);
+      });
+    });
+
+    /* GİRİŞ */
+    function applyLockMode() {
+      const isPin = state.authMode === 'pin';
+      document.getElementById('bioAuthBox').style.display = isPin ? 'none' : 'flex';
+      document.getElementById('pinAuthBox').classList.toggle('active', isPin);
+    }
+    function unlockApp() { document.getElementById('lockScreen').classList.add('hidden'); document.getElementById('appShell').classList.add('open'); renderAll(); }
+    document.getElementById('fpBtn').addEventListener('click', unlockApp);
+    document.getElementById('lockPinBtn').addEventListener('click', () => {
+      if (document.getElementById('lockPinInput').value.trim() === state.pin) { document.getElementById('lockPinInput').value = ''; unlockApp(); }
+      else toast('PIN hatalı');
+    });
+    document.getElementById('authModeSelect').addEventListener('change', e => { state.authMode = e.target.value === 'pin' ? 'pin' : 'biometric'; saveState(); applyLockMode(); });
+    document.getElementById('savePinBtn').addEventListener('click', () => {
+      const val = document.getElementById('newPinInput').value.trim();
+      if (!/^\d{4}$/.test(val)) return toast('4 haneli PIN girin');
+      state.pin = val; document.getElementById('newPinInput').value = ''; saveState(); toast('PIN güncellendi');
+    });
+
+    function setView(viewName, push = true) {
+      activeView = viewName;
+      setIslandFocus(false);
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + viewName));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === viewName));
+      if (push && viewHistory[viewHistory.length - 1] !== viewName) viewHistory.push(viewName);
+      syncSubIsland();
+      renderAll();
+    }
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => setView(btn.dataset.view)));
+
+    let touchStartX = 0, touchStartY = 0;
+    document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; }, { passive: true });
+    document.addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].clientX - touchStartX, dy = Math.abs(e.changedTouches[0].clientY - touchStartY);
+      if (touchStartX < 36 && dx > 65 && dy < 60) {
+        const backdrop = document.getElementById('sheetBackdrop');
+        if (backdrop.classList.contains('open')) return backdrop.classList.remove('open');
+        if (islandFocused) { setIslandFocus(false); toast('Menüler geri getirildi'); return; }
+        if (viewHistory.length > 1) { viewHistory.pop(); setView(viewHistory[viewHistory.length - 1], false); }
+      }
+    }, { passive: true });
+
+    /* STOK EKLEME & KATEGORİ LİSTESİ */
+    function syncSubCategoryUI() {
+      normalizeState();
+      const cat = document.getElementById('stockCat').value;
+      document.getElementById('stockSubCatList').innerHTML = (state.taxonomy.subCategories[cat] || []).map(v => `<option value="${v}"></option>`).join('');
+      document.getElementById('apparelSpecsRow').style.display = cat.toLowerCase().includes('parfüm') ? 'none' : 'grid';
+      refreshNewStockCode();
+    }
+    document.getElementById('stockCat').addEventListener('change', syncSubCategoryUI);
+
+    function readCompressedImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, 640 / Math.max(img.width, img.height));
+            canvas.width = img.width * scale; canvas.height = img.height * scale;
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.72));
+          };
+          img.onerror = reject; img.src = reader.result;
+        };
+        reader.onerror = reject; reader.readAsDataURL(file);
+      });
+    }
+
+    function inflationSuggestion(item) {
+      const days = Math.floor((Date.now() - item.createdAt) / DAY_MS);
+      const cycles = Math.floor(days / 360);
+      if (cycles < 1) return null;
+      return { days, cycles, suggestedPrice: Math.round(item.price * Math.pow(1 + Number(state.inflationRate || 0) / 100, cycles)) };
+    }
+
+    document.getElementById('stockAddBtn').addEventListener('click', async () => {
+      const name = document.getElementById('stockName').value.trim();
+      const file = document.getElementById('stockPhoto').files[0];
+      if (!name) return toast('Ürün adı girin');
+      if (!file) return toast('Stok için görsel yüklemek zorunlu');
+      const photo = await readCompressedImage(file);
+      const category = document.getElementById('stockCat').value;
+      const subCategory = document.getElementById('stockSubCat').value.trim();
+      const codeVal = document.getElementById('stockCodeInput').value.trim() || generateStockCode(category);
+      normalizeState();
+      if (subCategory && !state.taxonomy.subCategories[category].includes(subCategory)) state.taxonomy.subCategories[category].push(subCategory);
+      const isPerfume = category.toLowerCase().includes('parfüm');
+      state.stock.unshift({
+        id: 'STK-' + Date.now(), code: codeVal, name, category, subCategory,
+        fabric: isPerfume ? '' : document.getElementById('stockFabric').value,
+        fit: isPerfume ? '' : document.getElementById('stockFit').value,
+        qty: Math.max(1, Number(document.getElementById('stockQty').value || 1)),
+        cost: Number(stockCostEl.value || 0), price: Number(stockPriceEl.value || 0),
+        createdAt: Date.now(), photo
+      });
+      stockPriceEl.dataset.manual = '';
+      document.getElementById('stockCodeInput').dataset.manual = '';
+      saveState();
+      document.getElementById('stockName').value = '';
+      document.getElementById('stockSubCat').value = '';
+      document.getElementById('stockPhoto').value = '';
+      toast('Stok eklendi'); renderAll();
+    });
+
+    function renderGroupedStock() {
+      const cats = state.taxonomy.categories;
+      const bar = document.getElementById('stockCatFilterBar');
+      bar.innerHTML = [`<button class="filter-chip ${stockCatFilter === 'ALL' ? 'active' : ''}" type="button" onclick="setStockCatFilter('ALL')">Tümü</button>`]
+        .concat(cats.map(c => `<button class="filter-chip ${stockCatFilter === c ? 'active' : ''}" type="button" onclick="setStockCatFilter('${encodeURIComponent(c)}')">${c}</button>`))
+        .join('');
+
+      const targetCats = stockCatFilter === 'ALL' ? cats : cats.filter(c => c === stockCatFilter);
+      document.getElementById('stockGroupedList').innerHTML = targetCats.map(cat => {
+        const items = state.stock.filter(s => s.category === cat);
+        const totalQty = items.reduce((a, b) => a + Number(b.qty || 0), 0);
+        const rowsHtml = items.length ? items.map(item => {
+          const inf = inflationSuggestion(item);
+          const specs = [item.subCategory, item.fabric, item.fit].filter(Boolean).join(' • ');
+          return `
+            <div class="stock-item">
+              <img class="stock-thumb" src="${item.photo || './logo.png'}" alt="${item.name}" />
+              <div class="stock-meta">
+                <div class="stock-name">${item.name}</div>
+                <div class="stock-code">Kod: ${getStockCode(item)}</div>
+                <div class="stock-sub">${specs ? specs + ' • ' : ''}${item.qty} adet</div>
+                <div class="stock-sub">Birim: ${fmt(item.cost)} | Etiket: <strong>${fmt(item.price)}</strong></div>
+                ${inf ? `<span class="pill-tag pill-amber">360+ gün: ${fmt(inf.suggestedPrice)} öneri</span>` : ''}
+              </div>
+              <div class="stock-actions">
+                <button class="btn btn-secondary btn-sm" type="button" onclick="markWaste('${item.id}')">Defo</button>
+                <button class="btn btn-danger btn-sm" type="button" onclick="deleteStock('${item.id}')">Sil</button>
+              </div>
+            </div>`;
+        }).join('') : '<p class="screen-sub">Bu kategoride ürün yok.</p>';
+
+        return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><h3 class="card-title" style="margin:0;">${cat}</h3><span class="pill-tag">${totalQty} adet • ${items.length} çeşit</span></div>${rowsHtml}</div>`;
+      }).join('');
+    }
+    window.setStockCatFilter = enc => { stockCatFilter = enc === 'ALL' ? 'ALL' : decodeURIComponent(enc); renderGroupedStock(); };
+
+    window.saveBagRow = key => {
+      state.bags[key].qty = Math.max(0, Number(document.getElementById('bagQty_' + key).value || 0));
+      state.bags[key].cost = Math.max(0, Number(document.getElementById('bagCost_' + key).value || 0));
+      saveState(); toast(`${state.bags[key].name} güncellendi`); renderBags(); renderAssets();
+    };
+    window.markBagWaste = key => {
+      const b = state.bags[key];
+      if (!b || b.qty < 1) return toast('Düşülecek poşet kalmadı');
+      b.qty -= 1; b.waste += 1;
+      state.waste.unshift({ id: 'BWST-' + Date.now(), name: `${b.name} (Yırtık/Defo)`, amount: b.cost, createdAt: Date.now() });
+      saveState(); toast(`${b.name} defo düşüldü`); renderAll();
+    };
+    function renderBags() {
+      normalizeState();
+      const keys = ['small', 'medium', 'large', 'xlarge'];
+      let totalUsed = 0, totalWaste = 0, totalCost = 0;
+      document.getElementById('bagStockList').innerHTML = keys.map(k => {
+        const b = state.bags[k];
+        totalUsed += b.used; totalWaste += b.waste; totalCost += (b.used + b.waste) * b.cost;
+        return `
+          <div class="bag-card-row">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>${b.name}</strong>
+              <span class="screen-sub" style="font-size:11px;margin:0;">Satışta: ${b.used} • Defo: ${b.waste}</span>
+            </div>
+            <div class="bag-inputs">
+              <input id="bagQty_${k}" type="number" min="0" value="${b.qty}" title="Kalan Adet" />
+              <input id="bagCost_${k}" type="number" min="0" step="0.5" value="${b.cost}" title="Birim Maliyet" />
+              <button class="btn btn-secondary btn-sm" type="button" onclick="saveBagRow('${k}')">Kaydet</button>
+              <button class="btn btn-danger btn-sm" type="button" onclick="markBagWaste('${k}')">Defo</button>
+            </div>
+          </div>`;
+      }).join('');
+      document.getElementById('bagTotalSummary').textContent = `Giden: ${totalUsed} • Defo: ${totalWaste} • Toplam Maliyet: ${fmt(totalCost)}`;
+    }
+
+    function renderAssets() {
+      let costSum = 0, tagSum = 0, qtySum = 0;
+      state.stock.forEach(s => { const q = Math.max(0, Number(s.qty || 0)); qtySum += q; costSum += q * Number(s.cost || 0); tagSum += q * Number(s.price || 0); });
+      const bagVal = Object.values(state.bags).reduce((a, b) => a + b.qty * b.cost, 0);
+      document.getElementById('assetCostTotal').textContent = fmt(costSum);
+      document.getElementById('assetVatTotal').textContent = fmt(costSum * 1.10);
+      document.getElementById('assetTagTotal').textContent = fmt(tagSum);
+      document.getElementById('assetTotalQty').textContent = `${qtySum} adet`;
+      document.getElementById('assetBagValue').textContent = fmt(bagVal);
+    }
+
+    function getEffectiveCartItems() {
+      if (saleCart.length) return saleCart;
+      const id = document.getElementById('saleProductSelect').value;
+      const item = state.stock.find(s => s.id === id);
+      const qty = Math.max(1, Number(document.getElementById('saleQty').value || 1));
+      return item ? [{ productId: item.id, name: item.name, qty, price: item.price, cost: item.cost }] : [];
+    }
+    function getSalePricing(items) {
+      const tag = items.reduce((a, b) => a + Number(b.price || 0) * Number(b.qty || 1), 0);
+      return { tag, cash: Math.max(0, tag - 100), card: tag, t3: Math.round(tag * 1.06), t6: Math.round(tag * 1.12) };
+    }
+    function renderSaleCart() {
+      const box = document.getElementById('saleCartList');
+      const totalQty = saleCart.reduce((a, b) => a + b.qty, 0);
+      const baseTotal = saleCart.reduce((a, b) => a + b.price * b.qty, 0);
+      document.getElementById('saleCartSummary').textContent = `${totalQty} parça • ${fmt(baseTotal)}`;
+      box.innerHTML = saleCart.length
+        ? saleCart.map((c, i) => `<div class="row-line"><div><strong>${c.name}</strong><div class="screen-sub">${c.qty} parça × ${fmt(c.price)}</div></div><div style="display:flex;align-items:center;gap:8px;"><strong>${fmt(c.qty * c.price)}</strong><button class="btn btn-secondary btn-sm" type="button" onclick="removeCartItem(${i})">×</button></div></div>`).join('')
+        : '<p class="screen-sub">Müşteri listesi boş.</p>';
+      const bagWrap = document.getElementById('saleBagCartWrap');
+      bagWrap.style.display = bagCart.length ? 'block' : 'none';
+      document.getElementById('saleBagCartList').innerHTML = bagCart.map((b, i) => `<div class="row-line" style="padding:4px 0;font-size:13px;"><span>${b.name} × ${b.qty}</span><button class="btn btn-secondary btn-sm" type="button" onclick="removeBagCartItem(${i})">×</button></div>`).join('');
+    }
+    window.removeCartItem = idx => { saleCart.splice(idx, 1); renderSaleCart(); updateSalePreviewAndPrices(true); };
+    window.removeBagCartItem = idx => { bagCart.splice(idx, 1); renderSaleCart(); updateSalePreviewAndPrices(false); };
+
+    document.getElementById('addToCartBtn').addEventListener('click', () => {
+      const id = document.getElementById('saleProductSelect').value;
+      const qty = Math.max(1, Number(document.getElementById('saleQty').value || 1));
+      const item = state.stock.find(s => s.id === id);
+      if (!item) return;
+      const existing = saleCart.find(c => c.productId === item.id);
+      if ((existing ? existing.qty : 0) + qty > item.qty) return toast('Stok adedini aştınız');
+      if (existing) existing.qty += qty; else saleCart.push({ productId: item.id, name: item.name, qty, price: item.price, cost: item.cost });
+      renderSaleCart(); updateSalePreviewAndPrices(true); toast('Ürün listeye eklendi');
+    });
+    document.getElementById('addBagToCartBtn').addEventListener('click', () => {
+      const key = document.getElementById('saleBagType').value;
+      const qty = Math.max(1, Number(document.getElementById('saleBagQty').value || 1));
+      const bag = state.bags[key];
+      if (!bag) return;
+      const existing = bagCart.find(b => b.key === key);
+      if ((existing ? existing.qty : 0) + qty > bag.qty) return toast(`Yeterli ${bag.name} yok`);
+      if (existing) existing.qty += qty; else bagCart.push({ key, name: bag.name, qty, cost: bag.cost });
+      renderSaleCart(); updateSalePreviewAndPrices(false); toast(`${bag.name} eklendi`);
+    });
+
+    const saleFinalEl = document.getElementById('saleFinalPriceInput');
+    saleFinalEl.addEventListener('input', () => { saleFinalEl.dataset.manual = '1'; });
+    function updateSalePreviewAndPrices(resetManualFinal = false) {
+      if (resetManualFinal) saleFinalEl.dataset.manual = '';
+      const id = document.getElementById('saleProductSelect').value;
+      const item = state.stock.find(s => s.id === id);
+      const method = document.getElementById('saleMethod').value;
+      if (item) {
+        document.getElementById('salePreviewImg').src = item.photo || './logo.png';
+        document.getElementById('salePreviewName').textContent = item.name;
+        document.getElementById('salePreviewMeta').textContent = `${getStockCode(item)} • Stok: ${item.qty} adet • Etiket: ${fmt(item.price)}`;
+      }
+      const p = getSalePricing(getEffectiveCartItems());
+      document.getElementById('priceCash').textContent = fmt(p.cash);
+      document.getElementById('priceCard').textContent = fmt(p.card);
+      document.getElementById('priceT3').textContent = fmt(p.t3);
+      document.getElementById('priceT6').textContent = fmt(p.t6);
+      document.getElementById('saleBagCostInfo').textContent = fmt(bagCart.reduce((a, b) => a + b.qty * b.cost, 0));
+      if (saleFinalEl.dataset.manual !== '1') {
+        saleFinalEl.value = method === 'Nakit' ? p.cash : method === 'Kart' ? p.card : method === 'Taksit3' ? p.t3 : method === 'Taksit6' ? p.t6 : p.tag;
+      }
+    }
+    ['saleProductSelect', 'saleQty', 'saleMethod'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => updateSalePreviewAndPrices(true));
+      document.getElementById(id).addEventListener('input', () => updateSalePreviewAndPrices(true));
+    });
+
+    document.getElementById('saleSubmitBtn').addEventListener('click', () => {
+      const items = getEffectiveCartItems();
+      if (!items.length) return toast('Ürün seçin');
+      for (const line of items) { const s = state.stock.find(x => x.id === line.productId); if (!s || s.qty < line.qty) return toast(`Yeterli stok yok: ${line.name}`); }
+      for (const bLine of bagCart) { const b = state.bags[bLine.key]; if (!b || b.qty < bLine.qty) return toast(`Yeterli ${b.name} yok`); }
+      items.forEach(line => { state.stock.find(x => x.id === line.productId).qty -= line.qty; });
+      let bagCost = 0;
+      bagCart.forEach(bLine => { const b = state.bags[bLine.key]; b.qty -= bLine.qty; b.used += bLine.qty; bagCost += bLine.qty * b.cost; });
+      const bagLabel = bagCart.map(b => `${b.name} ×${b.qty}`).join(', ');
+      const method = document.getElementById('saleMethod').value;
+      const finalTotal = Math.max(0, Number(saleFinalEl.value || 0));
+      state.sales.unshift({
+        id: 'SL-' + Date.now(), items,
+        name: items.length === 1 ? items[0].name : `${items[0].name} + ${items.length - 1} ürün`,
+        qty: items.reduce((a, b) => a + b.qty, 0), total: finalTotal, method, bagCost, bagLabel,
+        customerName: document.getElementById('saleCustomerName').value.trim(),
+        customerPhone: document.getElementById('saleCustomerPhone').value.trim(),
+        note: document.getElementById('saleNote').value.trim(), createdAt: Date.now()
+      });
+      saleCart = []; bagCart = []; saleFinalEl.dataset.manual = '';
+      ['saleCustomerName', 'saleCustomerPhone', 'saleNote'].forEach(k => { document.getElementById(k).value = ''; });
+      saveState(); toast('Satış kaydedildi'); renderAll();
+    });
+
+    document.getElementById('expAddBtn').addEventListener('click', () => {
+      const desc = document.getElementById('expDesc').value.trim();
+      const amount = Number(document.getElementById('expAmount').value || 0);
+      if (!desc || amount <= 0) return toast('Açıklama ve tutar girin');
+      const group = document.getElementById('expGroup').value;
+      expenseGroupFilter = group;
+      state.expenses.unshift({ id: 'EXP-' + Date.now(), group, type: document.getElementById('expType').value, desc, amount, dueDate: document.getElementById('expDue').value || '', paid: false, createdAt: Date.now() });
+      saveState(); document.getElementById('expDesc').value = ''; toast('Gider eklendi'); renderAll();
+    });
+    function cutoffFor(period) {
+      const now = Date.now();
+      if (period === 'daily') return now - DAY_MS;
+      if (period === 'weekly') return now - 7 * DAY_MS;
+      if (period === 'monthly') return now - 30 * DAY_MS;
+      return now - 365 * DAY_MS;
+    }
+    document.querySelectorAll('#expPeriodBar .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => { expensePeriod = btn.dataset.expperiod; document.querySelectorAll('#expPeriodBar .seg-btn').forEach(b => b.classList.toggle('active', b === btn)); renderExpenses(); });
+    });
+    function renderExpenses() {
+      document.querySelectorAll('#dock-expenses .sub-island-btn').forEach(b => b.classList.toggle('active', b.dataset.sub === 'expenses:' + expenseGroupFilter));
+      document.getElementById('expListTitle').textContent = `${expenseGroupFilter} Giderleri`;
+      const cut = cutoffFor(expensePeriod);
+      const list = state.expenses.filter(e => e.group === expenseGroupFilter && e.createdAt >= cut);
+      document.getElementById('expPeriodSum').textContent = fmt(list.reduce((a, b) => a + b.amount, 0));
+      document.getElementById('expList').innerHTML = list.map(e => `
+        <div class="row-line">
+          <div><strong>${e.desc}</strong><div class="screen-sub">${e.type}${e.dueDate ? ' • ' + e.dueDate : ''}</div></div>
+          <div style="text-align:right;"><div><strong>${fmt(e.amount)}</strong></div>
+          <button class="btn btn-secondary btn-sm" style="margin-top:4px;" type="button" onclick="togglePaid('${e.id}')">${e.paid ? 'Ödendi ✓' : 'Ödendi Yap'}</button></div>
+        </div>`).join('') || '<p class="screen-sub">Bu dönemde gider kaydı yok.</p>';
+    }
+
+    document.querySelectorAll('#periodBar .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => { reportPeriod = btn.dataset.period; document.querySelectorAll('#periodBar .seg-btn').forEach(b => b.classList.toggle('active', b === btn)); renderReports(); });
+    });
+    function renderReports() {
+      const cut = cutoffFor(reportPeriod);
+      const sales = state.sales.filter(s => s.createdAt >= cut);
+      const exps = state.expenses.filter(e => e.createdAt >= cut);
+      const wastes = state.waste.filter(w => w.createdAt >= cut);
+      const totalSales = sales.reduce((a, b) => a + b.total, 0);
+      const cogs = sales.reduce((a, b) => Array.isArray(b.items) ? a + b.items.reduce((x, y) => x + y.cost * y.qty, 0) : a + (b.cost || 0) * (b.qty || 1), 0);
+      const bagCost = sales.reduce((a, b) => a + Number(b.bagCost || 0), 0);
+      const shopExp = exps.filter(e => e.group === 'Dükkan').reduce((a, b) => a + b.amount, 0);
+      const homeExp = exps.filter(e => e.group === 'Ev').reduce((a, b) => a + b.amount, 0);
+      const wasteCost = wastes.reduce((a, b) => a + b.amount, 0);
+      const totalCost = cogs + bagCost + shopExp + homeExp + wasteCost;
+      const net = totalSales - totalCost;
+
+      document.getElementById('repSales').textContent = fmt(totalSales);
+      document.getElementById('repTotalCost').textContent = fmt(totalCost);
+      document.getElementById('repCogs').textContent = '-' + fmt(cogs);
+      document.getElementById('repBagCost').textContent = '-' + fmt(bagCost);
+      document.getElementById('repShopExp').textContent = '-' + fmt(shopExp);
+      document.getElementById('repHomeExp').textContent = '-' + fmt(homeExp);
+      document.getElementById('repWaste').textContent = '-' + fmt(wasteCost);
+      document.getElementById('repGross').textContent = fmt(totalSales - cogs);
+      document.getElementById('repNet').textContent = fmt(net);
+
+      const maxVal = Math.max(1, totalSales, totalCost, Math.abs(net));
+      document.getElementById('reportChart').innerHTML = [
+        { label: 'Toplam Gelir', val: totalSales, color: '#1F5B33' },
+        { label: 'Toplam Maliyet & Gider', val: totalCost, color: '#B93829' },
+        { label: 'Net Kâr / Denge', val: net, color: net >= 0 ? '#1E1F1D' : '#B93829' }
+      ].map(r => `
+        <div class="chart-row">
+          <div class="chart-meta"><span>${r.label}</span><span>${fmt(r.val)}</span></div>
+          <div class="chart-track"><div class="chart-fill" style="width:${Math.min(100, Math.round((Math.abs(r.val) / maxVal) * 100))}%;background:${r.color};"></div></div>
+        </div>`).join('');
+
+      const pct = Math.max(0, Math.min(100, Math.round((net / Math.max(1, state.monthlyTarget)) * 100)));
+      document.getElementById('targetPct').textContent = '%' + pct;
+      document.getElementById('targetBar').style.width = pct + '%';
+      document.getElementById('targetNote').textContent = `Aylık Hedef: ${fmt(state.monthlyTarget)}`;
+    }
+
+    document.getElementById('addCatBtn').addEventListener('click', () => {
+      const name = document.getElementById('newCatInput').value.trim(); if (!name) return;
+      normalizeState();
+      if (!state.taxonomy.categories.includes(name)) state.taxonomy.categories.push(name);
+      if (!state.taxonomy.subCategories[name]) state.taxonomy.subCategories[name] = [];
+      document.getElementById('newCatInput').value = ''; saveState(); renderAll();
+    });
+    document.getElementById('subCatParentSelect').addEventListener('change', renderSubCatChips);
+    document.getElementById('addSubCatBtn').addEventListener('click', () => {
+      const parent = document.getElementById('subCatParentSelect').value, name = document.getElementById('newSubCatInput').value.trim();
+      if (!parent || !name) return; normalizeState();
+      if (!state.taxonomy.subCategories[parent].includes(name)) state.taxonomy.subCategories[parent].push(name);
+      document.getElementById('newSubCatInput').value = ''; saveState(); renderAll();
+    });
+    document.getElementById('addSpecBtn').addEventListener('click', () => {
+      const type = document.getElementById('specType').value, name = document.getElementById('specName').value.trim();
+      if (!name) return;
+      if (!state.taxonomy[type].includes(name)) state.taxonomy[type].push(name);
+      document.getElementById('specName').value = ''; saveState(); renderAll();
+    });
+    document.getElementById('saveInflationBtn').addEventListener('click', () => { state.inflationRate = Number(document.getElementById('inflationRateInput').value || 0); saveState(); toast('Enflasyon oranı kaydedildi'); renderAll(); });
+    document.getElementById('saveAlertBtn').addEventListener('click', () => { state.alertDays = Math.max(1, Number(document.getElementById('alertDaysInput').value || 3)); saveState(); toast('Uyarı süresi güncellendi'); renderAll(); });
+
+    function downloadBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `libas-yedek-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(url);
+    }
+    document.getElementById('exportJsonBtn').addEventListener('click', downloadBackup);
+    document.getElementById('backupBtn').addEventListener('click', downloadBackup);
+    document.getElementById('restoreInput').addEventListener('change', async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try { state = { ...defaultState(), ...JSON.parse(await f.text()) }; normalizeState(); saveState(); applyLockMode(); toast('Yedek geri yüklendi'); renderAll(); } catch { toast('Geçersiz JSON dosyası'); }
+    });
+
+    function collectAlerts() {
+      const alerts = [];
+      state.stock.forEach(item => {
+        const inf = inflationSuggestion(item);
+        if (inf) alerts.push({ text: `${item.name} ${inf.days} gündür stokta — önerilen etiket: ${fmt(inf.suggestedPrice)}`, action: () => { item.price = inf.suggestedPrice; item.createdAt = Date.now(); saveState(); toast('Etiket güncellendi'); renderAll(); }, actionLabel: 'Uygula' });
+        if (item.qty <= 3) alerts.push({ text: `Düşük stok: ${item.name} (${item.qty} adet)` });
+      });
+      Object.values(state.bags).forEach(b => { if (b.qty <= 10) alerts.push({ text: `Düşük poşet stoku: ${b.name} (${b.qty} adet)` }); });
+      state.expenses.filter(e => !e.paid && e.dueDate).forEach(e => {
+        const diff = Math.ceil((new Date(e.dueDate) - Date.now()) / DAY_MS);
+        if (diff <= state.alertDays) alerts.push({ text: `Vade uyarısı: ${e.desc} (${diff <= 0 ? 'Bugün/Geçti' : diff + ' gün kaldı'})` });
+      });
+      return alerts;
+    }
+
+    const backdrop = document.getElementById('sheetBackdrop');
+    backdrop.addEventListener('click', e => { if (e.target === backdrop) backdrop.classList.remove('open'); });
+    document.getElementById('notifOpenBtn').addEventListener('click', () => {
+      const alerts = collectAlerts(), box = document.getElementById('sheetContent');
+      box.innerHTML = `<h3 class="card-title">Bildirimler (${alerts.length})</h3>` + (alerts.length ? alerts.map((a, i) => `<div class="card"><div style="font-size:13px;">${a.text}</div>${a.action ? `<button class="btn btn-primary btn-sm" style="margin-top:8px;" data-alert="${i}">${a.actionLabel}</button>` : ''}</div>`).join('') : '<p class="screen-sub">Aktif uyarı yok.</p>');
+      box.querySelectorAll('[data-alert]').forEach(btn => btn.addEventListener('click', () => { alerts[Number(btn.dataset.alert)].action(); backdrop.classList.remove('open'); }));
+      backdrop.classList.add('open');
+    });
+    document.getElementById('searchOpenBtn').addEventListener('click', () => {
+      const box = document.getElementById('sheetContent');
+      box.innerHTML = `<h3 class="card-title">Hızlı Arama</h3><div class="field"><input id="liveSearch" type="text" placeholder="Kod, ürün, kategori veya alt kategori ara..." /></div><div id="searchResults"></div>`;
+      backdrop.classList.add('open');
+      const inp = document.getElementById('liveSearch'), res = document.getElementById('searchResults');
+      const run = () => {
+        const q = inp.value.trim().toLowerCase();
+        const matches = state.stock.filter(s => `${getStockCode(s)} ${s.name} ${s.category} ${s.subCategory || ''} ${s.fabric || ''}`.toLowerCase().includes(q));
+        res.innerHTML = matches.map(m => `<div class="card"><strong>${m.name}</strong><div class="screen-sub">${getStockCode(m)} • ${m.category}${m.subCategory ? ' / ' + m.subCategory : ''} • ${m.qty} adet • ${fmt(m.price)}</div></div>`).join('') || '<p class="screen-sub">Sonuç yok.</p>';
+      };
+      inp.addEventListener('input', run); run();
+    });
+
+    function renderSubCatChips() {
+      normalizeState();
+      const parent = document.getElementById('subCatParentSelect').value;
+      const subs = state.taxonomy.subCategories[parent] || [];
+      document.getElementById('subCatChips').innerHTML = subs.map(sc => `<span class="chip">${sc}<button type="button" onclick="removeSubCat('${encodeURIComponent(parent)}','${encodeURIComponent(sc)}')">×</button></span>`).join('') || '<span class="screen-sub">Bu kategoride henüz alt kategori yok.</span>';
+    }
+
+    function renderAll() {
+      normalizeState();
+      document.getElementById('authModeSelect').value = state.authMode;
+      applyLockMode();
+      syncSubIsland();
+
+      const fill = (id, arr, selected) => {
+        const el = document.getElementById(id);
+        el.innerHTML = arr.map(v => `<option value="${v}">${v}</option>`).join('');
+        if (selected && arr.includes(selected)) el.value = selected;
+      };
+      const prevCat = document.getElementById('stockCat').value;
+      const prevParent = document.getElementById('subCatParentSelect').value;
+      fill('stockCat', state.taxonomy.categories, prevCat);
+      fill('subCatParentSelect', state.taxonomy.categories, prevParent);
+      fill('stockFabric', state.taxonomy.fabrics);
+      fill('stockFit', state.taxonomy.fits);
+      syncSubCategoryUI();
+      syncSuggestedSalePrice(false);
+      renderGroupedStock();
+      renderBags();
+      renderAssets();
+
+      document.getElementById('catChips').innerHTML = state.taxonomy.categories.map(c => `<span class="chip">${c}<button type="button" onclick="removeCat('${encodeURIComponent(c)}')">×</button></span>`).join('');
+      renderSubCatChips();
+      document.getElementById('specLists').innerHTML = `<div class="screen-sub"><strong>Kumaşlar:</strong> ${state.taxonomy.fabrics.join(', ')}</div><div class="screen-sub"><strong>Kalıplar:</strong> ${state.taxonomy.fits.join(', ')}</div>`;
+
+      const saleSel = document.getElementById('saleProductSelect');
+      const prevSale = saleSel.value;
+      saleSel.innerHTML = state.stock.map(s => `<option value="${s.id}">[${getStockCode(s)}] ${s.name} (${s.qty} adet - ${fmt(s.price)})</option>`).join('');
+      if (prevSale && state.stock.some(s => s.id === prevSale)) saleSel.value = prevSale;
+      renderSaleCart();
+      updateSalePreviewAndPrices(false);
+
+      document.getElementById('salesList').innerHTML = state.sales.slice(0, 20).map(s => {
+        const who = [s.customerName, s.customerPhone].filter(Boolean).join(' • ');
+        const lines = Array.isArray(s.items) && s.items.length > 1 ? `<div class="screen-sub">${s.items.map(i => `${i.name} ×${i.qty}`).join(', ')}</div>` : '';
+        const bagInfo = s.bagLabel ? ` • ${s.bagLabel}` : '';
+        const payLabel = s.method === 'Kart' ? 'Kredi' : s.method === 'Taksit3' ? '3 Taksit' : s.method === 'Taksit6' ? '6 Taksit' : s.method;
+        return `<div class="row-line"><div><strong>${s.name}</strong><div class="screen-sub">${s.qty} parça • ${payLabel}${bagInfo}${who ? ' • ' + who : ''}${s.note ? ' • ' + s.note : ''}</div>${lines}</div><strong>${fmt(s.total)}</strong></div>`;
+      }).join('') || '<p class="screen-sub">Henüz satış yok.</p>';
+
+      document.getElementById('inflationRateInput').value = state.inflationRate;
+      document.getElementById('alertDaysInput').value = state.alertDays;
+
+      const alerts = collectAlerts(), badge = document.getElementById('notifBadge');
+      badge.textContent = alerts.length; badge.style.display = alerts.length ? 'grid' : 'none';
+      renderExpenses();
+      renderReports();
+    }
+
+    window.removeCat = encCat => {
+      const cat = decodeURIComponent(encCat);
+      if (state.taxonomy.categories.length <= 1) return toast('En az 1 kategori kalmalı');
+      state.taxonomy.categories = state.taxonomy.categories.filter(c => c !== cat);
+      if (stockCatFilter === cat) stockCatFilter = 'ALL';
+      delete state.taxonomy.subCategories[cat]; saveState(); renderAll();
+    };
+    window.removeSubCat = (encParent, encSub) => {
+      const parent = decodeURIComponent(encParent), sub = decodeURIComponent(encSub);
+      state.taxonomy.subCategories[parent] = (state.taxonomy.subCategories[parent] || []).filter(s => s !== sub);
+      saveState(); renderAll();
+    };
+    window.markWaste = id => { const item = state.stock.find(s => s.id === id); if (!item || item.qty < 1) return; item.qty -= 1; state.waste.unshift({ id: 'WST-' + Date.now(), name: item.name, amount: item.cost, createdAt: Date.now() }); saveState(); toast('Defo çıkışı işlendi'); renderAll(); };
+    window.deleteStock = id => {
+      if (!confirm('Bu stok kaydı tamamen silinsin mi?')) return;
+      state.stock = state.stock.filter(s => s.id !== id);
+      saleCart = saleCart.filter(c => c.productId !== id);
+      saveState(); toast('Stok kaydı silindi'); renderAll();
+    };
+    window.togglePaid = id => { const exp = state.expenses.find(e => e.id === id); if (!exp) return; exp.paid = !exp.paid; saveState(); renderAll(); };
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+    syncSuggestedSalePrice(true);
+    applyLockMode();
+    renderAll();
+  </script>
+</body>
+</html>
